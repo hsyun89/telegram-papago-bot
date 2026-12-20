@@ -1,97 +1,67 @@
-# Telegram Chatbot
+# telegram-papago-bot
 
-## 사전 설정
+텔레그램으로 말을 걸면 번역, 로또 번호, 비트코인 시세를 답해 주는 챗봇입니다.
+Flask 서버를 텔레그램 웹훅에 연결하고 Heroku에 배포했습니다(2019.08).
 
-- python 3.7
+## 명령
 
-  - 가상환경 설정
+| 보내는 말 | 답 |
+|---|---|
+| `/번역 안녕하세요` | 파파고(네이버 API)로 한국어를 영어로 번역 |
+| `로또`가 들어간 말 | 로또 번호 6개 |
+| `비트코인`이 들어간 말 | 빗썸 BTC 시가 |
+| 그 밖의 말 | 보낸 말을 그대로 돌려줌 |
 
-    ```bash
-    $ python -m venv venv
-    $ source venv/Scripts/activate
-    (venv) $
-    ```
+## 동작
 
-    - 항상 프로젝트 코드를 작성할 때에는 가상환경 활성화 여부를 확인할 것!
+1. 텔레그램이 새 메시지를 웹훅 주소(`https://<서버>/<봇 토큰>`)로 POST합니다. 토큰을 경로에 넣어서 남이 주소를 추측해 요청을 보내기 어렵게 했습니다.
+2. Flask(`app.py`)가 메시지 내용을 보고 답을 만듭니다.
+3. 텔레그램 `sendMessage` API로 답을 보냅니다.
 
-  - pip
+`papago.py`는 파파고 번역 API를 따로 시험해 본 스크립트입니다.
 
-    - requests
-    - python-decouple
-    - flask
+## 실행하려면
 
-- git
-
-  - .gitignore
-
-    - venv/ : 가상환경 설정(Python)
-    - .env : 환경변수
-    - .vscode : IDE 설정
-
-    등 프로젝트 소스코드와 무관한 내용들을 설정한다.
-
-- 환경변수
-
-  - API KEY값이나, DB 설정, 혹은 github에 공개되면 안되는 값들
-  - 파이썬에서 활용되는 python-decouple을 활용하여 .env 파일로부터 설정된 환경변수를 가져올 수 있음.
-
-## Telegram webhook 설정
-
-사용자가 보내는 메시지를 받아오기 위해서는 Flask 서버와 Telegram의 서버를 웹훅(webhook) 설정을 하여야 한다.
-
-``` 
-https://api.telegram.org/bot{token}/setWebhook?url={url}
-```
-
-url에는
-
-```
-https://nsdf33.ngrok.io/{token값}
-https://hsyun-openapi.herokuapp.com/{token값}
-```
-
-
-
-url을 만들기 위해서는 배포 및 도메인이 필요하지만 , ngrok 이라는 서비스를 통해서 로컬 서버에 도메인을 부여할 수 있다.
+Python 3.7에서 가상환경을 만들고 패키지를 설치합니다.
 
 ```bash
-$ ngrok http 5000 #포트번호
+python -m venv venv
+source venv/Scripts/activate   # macOS·Linux는 venv/bin/activate
+pip install -r requirements.txt
 ```
 
-## Heroku에 배포하기
+`.env` 파일에 키를 넣습니다(python-decouple로 읽습니다).
 
-flask 서버가 24시간 동작하게끔 하기위해서 배포 작업을 반드시 해야한다. 헤로쿠를 통해 간단하게 git을 이용한 배포를 다음과 같이 진행한다.
+```
+TELEGRAM_TOKEN=봇파더에서_받은_토큰
+NAVER_CLIENT_ID=네이버_개발자센터_ID
+NAVER_CLIENT_SECRET=네이버_개발자센터_SECRET
+```
 
-### 1. 설정
-
-1. `Procfile 생성`
-
-   ```
-   web: python app.py
-   ```
-
-   - Procfile은 확장자가 없음을 유의하자!
-
-2. runtime.txt 생성
-
-   ```
-   python-3.7.3
-   ```
-
-### 2. 헤로쿠 서버 배포
+로컬에서는 ngrok으로 주소를 만들어 웹훅을 연결합니다.
 
 ```bash
-$ heroku login
-$ heroku create {프로젝트명}
+python app.py
+ngrok http 5000
 ```
 
-- 중복된 프로젝트 명이나, 대문자 혹은 특수문자 사용시 프로젝트가 생성되지 않으므로 실행 결과를 반드시 확인하자!
-- 배포를 위해서는 현재까지 작성된 내용을 커밋 하여야 한다.
+```
+https://api.telegram.org/bot{토큰}/setWebhook?url=https://{ngrok 주소}/{토큰}
+```
+
+## Heroku 배포
+
+`Procfile`(`web: python app.py`)과 `runtime.txt`(`python-3.7.3`)가 들어 있습니다.
 
 ```bash
-$ git push heroku master
+heroku login
+heroku create {앱 이름}
+git push heroku master
 ```
 
-- 배포가 완료된 이후에는 코드 수정 사항이 있으면 항상 커밋하고 push를 한다!!
-- 이후에 웹훅 설정을 heroku 주소로 변경하면, 24시간 동작하는 챗봇이 된다!
-- 만약, 코드 수정사항이 있으면 개발을 위해 ngrok 주소로 웹훅 설정을 변경하고, 개발이 완료되면 heroku에 재배포 이후 herok 주소로 웹훅 설정을 변경하자!
+배포한 뒤 웹훅 주소를 Heroku 주소로 바꾸면 24시간 동작합니다. 고칠 때는 웹훅을 다시 ngrok 주소로 돌려 개발하고, 다시 배포한 뒤 Heroku 주소로 되돌립니다.
+
+## 한계
+
+- 답장을 보낼 `chat_id`가 코드에 고정되어 있어서, 만든 사람 계정에만 답합니다.
+- 로또 번호를 `range(1, 45)`에서 뽑아서 45가 나오지 않습니다.
