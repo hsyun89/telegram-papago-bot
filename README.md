@@ -1,44 +1,44 @@
 # telegram-papago-bot
 
-텔레그램으로 말을 걸면 번역, 로또 번호, 비트코인 시세를 답해 주는 챗봇입니다.
-Flask 서버를 텔레그램 웹훅에 연결하고 Heroku에 배포했습니다(2019.08).
+A Telegram chatbot that answers with translations, lottery numbers or the Bitcoin price.
+A Flask server is connected to a Telegram webhook and deployed to Heroku (2019.08).
 
-## 명령
+## Commands
 
-| 보내는 말 | 답 |
+| You send | Reply |
 |---|---|
-| `/번역 안녕하세요` | 파파고(네이버 API)로 한국어를 영어로 번역 |
-| `로또`가 들어간 말 | 로또 번호 6개 |
-| `비트코인`이 들어간 말 | 빗썸 BTC 시가 |
-| 그 밖의 말 | 보낸 말을 그대로 돌려줌 |
+| `/번역 안녕하세요` ("/translate hello") | Korean translated into English with Papago (Naver API) |
+| A message containing `로또` ("lotto") | Six lottery numbers |
+| A message containing `비트코인` ("Bitcoin") | BTC opening price on Bithumb |
+| Anything else | Echoes your message back |
 
-## 동작
+## How it works
 
-1. 텔레그램이 새 메시지를 웹훅 주소(`https://<서버>/<봇 토큰>`)로 POST합니다. 토큰을 경로에 넣어서 남이 주소를 추측해 요청을 보내기 어렵게 했습니다.
-2. Flask(`app.py`)가 메시지 내용을 보고 답을 만듭니다.
-3. 텔레그램 `sendMessage` API로 답을 보냅니다.
+1. Telegram POSTs each new message to the webhook URL (`https://<server>/<bot token>`). Putting the token in the path makes it hard for others to guess the URL and send fake requests.
+2. Flask (`app.py`) reads the message and builds a reply.
+3. The reply goes out through Telegram's `sendMessage` API.
 
-`papago.py`는 파파고 번역 API를 따로 시험해 본 스크립트입니다.
+`papago.py` is a separate script for trying out the Papago translation API.
 
-## 실행하려면
+## Running it
 
-Python 3.7에서 가상환경을 만들고 패키지를 설치합니다.
+Create a virtual environment with Python 3.7 and install the packages.
 
 ```bash
 python -m venv venv
-source venv/Scripts/activate   # macOS·Linux는 venv/bin/activate
+source venv/Scripts/activate   # on macOS/Linux: venv/bin/activate
 pip install -r requirements.txt
 ```
 
-`.env` 파일에 키를 넣습니다(python-decouple로 읽습니다).
+Put the keys in a `.env` file (read with python-decouple).
 
 ```
-TELEGRAM_TOKEN=봇파더에서_받은_토큰
-NAVER_CLIENT_ID=네이버_개발자센터_ID
-NAVER_CLIENT_SECRET=네이버_개발자센터_SECRET
+TELEGRAM_TOKEN=token_from_BotFather
+NAVER_CLIENT_ID=Naver_Developers_client_ID
+NAVER_CLIENT_SECRET=Naver_Developers_client_secret
 ```
 
-로컬에서는 ngrok으로 주소를 만들어 웹훅을 연결합니다.
+Locally, use ngrok to get a public URL and set the webhook.
 
 ```bash
 python app.py
@@ -46,22 +46,22 @@ ngrok http 5000
 ```
 
 ```
-https://api.telegram.org/bot{토큰}/setWebhook?url=https://{ngrok 주소}/{토큰}
+https://api.telegram.org/bot{token}/setWebhook?url=https://{ngrok URL}/{token}
 ```
 
-## Heroku 배포
+## Deploying to Heroku
 
-`Procfile`(`web: python app.py`)과 `runtime.txt`(`python-3.7.3`)가 들어 있습니다.
+A `Procfile` (`web: python app.py`) and `runtime.txt` (`python-3.7.3`) are included.
 
 ```bash
 heroku login
-heroku create {앱 이름}
+heroku create {app name}
 git push heroku master
 ```
 
-배포한 뒤 웹훅 주소를 Heroku 주소로 바꾸면 24시간 동작합니다. 고칠 때는 웹훅을 다시 ngrok 주소로 돌려 개발하고, 다시 배포한 뒤 Heroku 주소로 되돌립니다.
+After deploying, point the webhook at the Heroku URL and the bot runs around the clock. To make changes, point the webhook back to ngrok while developing, redeploy, then switch it back to Heroku.
 
-## 한계
+## Limitations
 
-- 답장을 보낼 `chat_id`가 코드에 고정되어 있어서, 만든 사람 계정에만 답합니다.
-- 로또 번호를 `range(1, 45)`에서 뽑아서 45가 나오지 않습니다.
+- The `chat_id` for replies is hardcoded, so the bot only answers its author's account.
+- Lottery numbers are drawn from `range(1, 45)`, so 45 never comes up.
